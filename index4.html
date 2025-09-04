@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>To-Do App</title>
+  <style>
+    /* Reset some default styles */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 40px 20px;
+      color: #333;
+    }
+
+    /* Main container */
+    .container {
+      background: #fff;
+      padding: 25px 30px;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 500px;
+      box-shadow: 0px 10px 25px rgba(0, 0, 0, 0.2);
+      animation: fadeIn 0.7s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      font-size: 26px;
+      color: #444;
+    }
+
+    /* Form styling */
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    input, select, button {
+      padding: 10px 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 15px;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: #667eea;
+      box-shadow: 0 0 5px rgba(102, 126, 234, 0.6);
+    }
+
+    button {
+      background: #667eea;
+      color: #fff;
+      cursor: pointer;
+      transition: 0.3s;
+      border: none;
+    }
+
+    button:hover {
+      background: #5563c1;
+    }
+
+    /* Search + Filter */
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-top: 15px;
+    }
+
+    /* Task list */
+    ul {
+      list-style: none;
+      margin-top: 20px;
+    }
+
+    .task-item {
+      background: #f9f9f9;
+      margin-bottom: 10px;
+      padding: 12px 15px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: 0.3s;
+    }
+
+    .task-item:hover {
+      transform: translateX(5px);
+      background: #f1f1f1;
+    }
+
+    .task-item.completed span {
+      text-decoration: line-through;
+      color: #888;
+    }
+
+    .task-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .task-actions button {
+      padding: 5px 8px;
+      font-size: 13px;
+      border-radius: 6px;
+    }
+
+    .complete-btn {
+      background: #28a745;
+    }
+
+    .complete-btn:hover {
+      background: #218838;
+    }
+
+    .edit-btn {
+      background: #ffc107;
+    }
+
+    .edit-btn:hover {
+      background: #e0a800;
+    }
+
+    .delete-btn {
+      background: #dc3545;
+    }
+
+    .delete-btn:hover {
+      background: #c82333;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>✅ To-Do App</h1>
+
+    <!-- Task Form -->
+    <form id="taskForm">
+      <input type="text" id="taskInput" placeholder="Enter your task..." required>
+      <input type="date" id="taskDate">
+      <input type="time" id="taskTime">
+      <button type="submit">Add Task</button>
+    </form>
+
+    <!-- Search + Filter -->
+    <div class="controls">
+      <input type="text" id="searchInput" placeholder="🔍 Search tasks...">
+      <select id="filter">
+        <option value="all">All</option>
+        <option value="pending">Pending</option>
+        <option value="completed">Completed</option>
+      </select>
+    </div>
+
+    <!-- Task List -->
+    <ul id="taskList"></ul>
+  </div>
+
+  <script>
+    const taskForm = document.getElementById("taskForm");
+    const taskInput = document.getElementById("taskInput");
+    const taskDate = document.getElementById("taskDate");
+    const taskTime = document.getElementById("taskTime");
+    const taskList = document.getElementById("taskList");
+    const searchInput = document.getElementById("searchInput");
+    const filter = document.getElementById("filter");
+
+    let tasks = [];
+
+    // Save tasks in localStorage
+    function saveTasks() {
+      localStorage.setItem("tasks", JSON.stringify(tasks));
+    }
+
+    // Load tasks from localStorage
+    function loadTasks() {
+      const storedTasks = localStorage.getItem("tasks");
+      if (storedTasks) {
+        tasks = JSON.parse(storedTasks);
+      }
+    }
+
+    // Render tasks (with search + filter)
+    function renderTasks() {
+      taskList.innerHTML = "";
+
+      let filteredTasks = tasks.filter(task => {
+        // Filter by status
+        if (filter.value === "completed" && !task.completed) return false;
+        if (filter.value === "pending" && task.completed) return false;
+
+        // Filter by search text
+        if (!task.text.toLowerCase().includes(searchInput.value.toLowerCase())) {
+          return false;
+        }
+
+        return true;
+      });
+
+      filteredTasks.forEach((task, index) => {
+        const li = document.createElement("li");
+        li.className = `task-item ${task.completed ? "completed" : ""}`;
+
+        li.innerHTML = `
+          <span>${task.text} - <small>${task.date} ${task.time}</small></span>
+          <div class="task-actions">
+            <button class="complete-btn">${task.completed ? "Undo" : "Complete"}</button>
+            <button class="edit-btn">Edit</button>
+            <button class="delete-btn">Delete</button>
+          </div>
+        `;
+
+        // Complete / Undo button
+        li.querySelector(".complete-btn").addEventListener("click", () => {
+          tasks[index].completed = !tasks[index].completed;
+          saveTasks();
+          renderTasks();
+        });
+
+        // Edit button
+        li.querySelector(".edit-btn").addEventListener("click", () => {
+          const newText = prompt("Edit task:", task.text);
+          if (newText) tasks[index].text = newText;
+          saveTasks();
+          renderTasks();
+        });
+
+        // Delete button
+        li.querySelector(".delete-btn").addEventListener("click", () => {
+          tasks.splice(index, 1);
+          saveTasks();
+          renderTasks();
+        });
+
+        taskList.appendChild(li);
+      });
+    }
+
+    // Add new task
+    taskForm.addEventListener("submit", e => {
+      e.preventDefault();
+
+      const text = taskInput.value.trim();
+      const date = taskDate.value;
+      const time = taskTime.value;
+
+      if (text === "") return;
+
+      tasks.push({
+        text,
+        date,
+        time,
+        completed: false
+      });
+
+      saveTasks();
+      renderTasks();
+
+      taskInput.value = "";
+      taskDate.value = "";
+      taskTime.value = "";
+    });
+
+    // Event listeners for search + filter
+    searchInput.addEventListener("input", renderTasks);
+    filter.addEventListener("change", renderTasks);
+
+    // Load & render when page opens
+    loadTasks();
+    renderTasks();
+  </script>
+</body>
+</html>
